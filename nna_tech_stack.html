@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NNA项目 - 技术清单(从零讲起)</title>
+<style>
+  :root {
+    --bg: #fff;
+    --card: #fafbfc;
+    --text: #1a1a2e;
+    --text2: #555;
+    --border: #e2e4e9;
+    --blue: #378ADD;
+    --bluel: #e6f1fb;
+    --purp: #534AB7;
+    --purpl: #eeedfe;
+    --teal: #0f6e56;
+    --teall: #e1f5ee;
+    --coral: #d85A30;
+    --corall: #faece7;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:"PingFang SC","Microsoft YaHei",sans-serif; background:#f5f6f8; color:var(--text); line-height:1.8; }
+  header { background:linear-gradient(135deg,#eef2fb,#e8f0f8); padding:50px 24px 36px; text-align:center; }
+  header h1 { font-size:28px; font-weight:600; }
+  header p { font-size:14px; color:var(--text2); margin-top:6px; }
+  main { max-width:800px; margin:0 auto; padding:32px 20px 80px; }
+
+  section { margin-bottom:48px; }
+  section h2 { font-size:20px; font-weight:600; border-left:4px solid var(--blue); padding-left:14px; margin-bottom:20px; }
+
+  .tech-card {
+    background:var(--card); border:1px solid var(--border); border-radius:10px;
+    padding:18px 22px; margin-bottom:14px;
+  }
+  .tech-card h3 { font-size:15px; font-weight:600; margin-bottom:4px; display:flex; align-items:center; gap:8px; }
+  .tech-card h4 { font-size:13px; font-weight:600; color:var(--text2); margin:10px 0 4px; }
+  .tech-card p { font-size:13px; color:var(--text2); margin-bottom:6px; }
+  .tech-card .tag { font-size:11px; padding:2px 10px; border-radius:12px; font-weight:500; }
+  .t-py { background:var(--purpl); color:var(--purp); }
+  .t-api { background:var(--bluel); color:var(--blue); }
+  .t-hdfs { background:var(--teall); color:var(--teal); }
+  .t-cli { background:var(--corall); color:var(--coral); }
+
+  code {
+    font-family:"SF Mono","Fira Code","Consolas",monospace;
+    font-size:12.5px; background:#eee; padding:2px 6px; border-radius:4px; color:var(--coral);
+  }
+  pre {
+    background:#1e1e2e; color:#cdd6f4; border-radius:8px; padding:14px 18px;
+    font-family:"SF Mono","Fira Code","Consolas",monospace; font-size:12.5px;
+    overflow-x:auto; line-height:1.65; margin-bottom:10px;
+    white-space:pre-wrap; word-break:break-all;
+  }
+  pre .kw { color:#cba6f7; }
+  pre .fn { color:#89b4fa; }
+  pre .st { color:#a6e3a1; }
+  pre .cm { color:#6c7086; }
+  pre .num { color:#fab387; }
+
+  .box { background:var(--bluel); border-left:3px solid var(--blue); padding:12px 16px; border-radius:6px; margin:10px 0; font-size:13px; color:#0c447c; }
+  .box-warn { background:var(--corall); border-left-color:var(--coral); color:#712b13; }
+
+  table { width:100%; border-collapse:collapse; font-size:13px; margin:10px 0; }
+  th, td { border:1px solid var(--border); padding:8px 12px; text-align:left; }
+  th { background:var(--card); font-weight:600; }
+  ul, ol { padding-left:20px; }
+  li { font-size:13px; color:var(--text2); margin-bottom:4px; }
+
+  .group-head { font-size:18px; font-weight:600; margin-top:36px; margin-bottom:16px; padding:10px 16px; border-radius:8px; }
+  .g1 { background:var(--purpl); color:var(--purp); }
+  .g2 { background:var(--bluel); color:var(--blue); }
+  .g3 { background:var(--corall); color:var(--coral); }
+  .g4 { background:var(--teall); color:var(--teal); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>NNA HDFS 集群分析器 &mdash; 技术栈全清单</h1>
+  <p>从零开始，每一项技术都用大白话解释，不跳步骤</p>
+</header>
+
+<main>
+
+<!-- ===== PART 0 ===== -->
+<section>
+<h2>先搞清楚：这个项目到底干了件什么事？</h2>
+<div class="box">
+  简单说就是：<br>
+  一台服务器上存着海量文件(近1000万个)，管理员想知道这些文件的健康状况，<br>
+  于是写了一个 Python 脚本，<strong>自动去问服务器</strong>，把答案整理成表格和报告，<br>
+  最后还<strong>自动给出优化建议</strong>(比如"你有100万个空文件，建议清理")。
+</div>
+<p>为了实现这件事，这个项目用到了<strong>四大类</strong>技术，咱们逐个拆：</p>
+<ol style="font-size:14px;font-weight:600;color:var(--text);">
+  <li>Python 编程基础</li>
+  <li>HTTP 网络请求</li>
+  <li>HDFS 大数据存储</li>
+  <li>数据格式与报告生成</li>
+</ol>
+</section>
+
+<!-- ===== PART 1 ===== -->
+<div class="group-head g1">第一大类：Python 编程基础</div>
+
+<section>
+<h2>1.1 函数 —— 代码的积木块</h2>
+<div class="tech-card">
+  <h3><span class="tag t-py">基础</span> 什么是函数？</h3>
+  <p>函数就是把一段代码<strong>打包成一个名字</strong>，以后直接用名字调用就行。</p>
+  <pre><span class="kw">def</span> <span class="fn">say_hello</span>(name):          <span class="cm"># 定义一个函数，叫say_hello，接收参数name</span>
+    <span class="kw">return</span> <span class="st">"你好, "</span> + name   <span class="cm"># 返回拼接后的字符串</span>
+
+result = <span class="fn">say_hello</span>(<span class="st">"小明"</span>)    <span class="cm"># 调用函数，result = "你好, 小明"</span></pre>
+  <div class="box">
+    <strong>在项目中怎么用的：</strong>脚本中每一个 <code>get_xxx()</code> 都是一个函数，比如 <code>get_file_size_histogram()</code> 专门负责获取文件大小分布。
+    这样把一个大任务拆成多个小函数，每个函数只做一件事，清晰好维护。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">基础</span> 函数的参数和返回值</h3>
+  <pre><span class="kw">def</span> <span class="fn">add</span>(a, b):           <span class="cm"># a和b是"参数"，调用时传进来</span>
+    <span class="kw">return</span> a + b        <span class="cm"># return是"返回值"，把结果丢回去</span>
+
+<span class="fn">print</span>(<span class="fn">add</span>(<span class="num">3</span>, <span class="num">5</span>))         <span class="cm"># 输出 8</span></pre>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">进阶</span> 参数默认值</h3>
+  <p>如果不传参数，就用默认值：</p>
+  <pre><span class="kw">def</span> <span class="fn">greet</span>(name=<span class="st">"世界"</span>):    <span class="cm"># name有默认值"世界"</span>
+    <span class="kw">return</span> <span class="st">"你好 "</span> + name
+
+<span class="fn">greet</span>()                   <span class="cm"># "你好 世界"  （没传参，用默认值）</span>
+<span class="fn">greet</span>(<span class="st">"小明"</span>)              <span class="cm"># "你好 小明"  （传了参，覆盖默认值）</span></pre>
+  <div class="box">
+    <strong>在项目中：</strong><code>api_get(path, params=None)</code> 的 <code>params=None</code> 就是默认值——大多数请求不需要额外参数，少数需要的时候再传。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">进阶</span> global 变量</h3>
+  <p>在函数外面定义的变量叫<strong>全局变量</strong>，函数里直接读可以，但要修改它，必须声明 <code>global</code>：</p>
+  <pre>NNA_HOST = <span class="st">"10.0.3.32"</span>    <span class="cm"># 全局变量</span>
+
+<span class="kw">def</span> <span class="fn">main</span>():
+    <span class="kw">global</span> NNA_HOST             <span class="cm"># 告诉Python：我要修改外面的NNA_HOST</span>
+    NNA_HOST = args.host        <span class="cm"># 覆盖为命令行参数的值</span></pre>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">基础</span> import —— 引入别人写好的"工具箱"</h3>
+  <p>Python 自带大量<strong>标准库</strong>(内置功能模块)，可以直接 import 来用，不用自己重写。</p>
+  <pre><span class="kw">import</span> requests   <span class="cm"># 第三方的HTTP工具（需要pip install）</span>
+<span class="kw">import</span> csv        <span class="cm"># Python自带的CSV读写工具</span>
+<span class="kw">import</span> os         <span class="cm"># Python自带的文件系统工具</span>
+<span class="kw">import</span> argparse   <span class="cm"># Python自带的命令行参数解析工具</span></pre>
+  <div class="box">
+    <strong>本项目只依赖了一个第三方库：requests。</strong>其余 csv、os、argparse、json、datetime 全是 Python 自带的标准库，不需要额外安装。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">基础</span> f-string —— 最好用的字符串拼接方式</h3>
+  <pre>name = <span class="st">"张三"</span>
+age = <span class="num">25</span>
+msg = <span class="id">f</span><span class="st">"我叫{name}，今年{age}岁"</span>   <span class="cm"># f开头，花括号里放变量名</span>
+<span class="cm"># 结果: "我叫张三，今年25岁"</span></pre>
+  <div class="box">
+    <strong>在项目中：</strong>大量使用，比如 <code>f"http://{NNA_HOST}:{NNA_PORT}"</code> 拼接API地址。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">基础</span> list（列表）和 dict（字典）</h3>
+  <pre><span class="cm"># 列表：一组有序的东西，用方括号</span>
+names = [<span class="st">"张三"</span>, <span class="st">"李四"</span>, <span class="st">"王五"</span>]
+names[<span class="num">0</span>]     <span class="cm"># "张三"   (从0开始数)</span>
+
+<span class="cm"># 字典：键值对，用花括号</span>
+person = {<span class="st">"name"</span>: <span class="st">"张三"</span>, <span class="st">"age"</span>: <span class="num">25</span>}
+person[<span class="st">"name"</span>]  <span class="cm"># "张三"</span></pre>
+  <div class="box">
+    <strong>在项目中：</strong>每一行 histogram 数据被解析成一个字典 <code>{"bucket": "1 KB", "count": 675961}</code>，全部数据就是一个字典的列表。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">基础</span> for 循环 &mdash; 重复做一件事</h3>
+  <pre><span class="kw">for</span> item <span class="kw">in</span> [<span class="st">"a"</span>, <span class="st">"b"</span>, <span class="st">"c"</span>]:
+    <span class="fn">print</span>(item)
+<span class="cm"># 输出: a b c （逐行）</span></pre>
+  <div class="box">
+    <strong>在项目中：</strong>逐个遍历 histogram 数据，生成Markdown表格的每一行、写入CSV的每一行。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">基础</span> try/except &mdash; 错了也别崩</h3>
+  <pre><span class="kw">try</span>:
+    num = <span class="fn">int</span>(<span class="st">"abc"</span>)      <span class="cm"># 这行会报错，"abc"转不成数字</span>
+<span class="kw">except</span> <span class="id">ValueError</span>:
+    <span class="fn">print</span>(<span class="st">"转换失败，跳过"</span>)  <span class="cm"># 程序不会崩溃，继续往下走</span></pre>
+  <div class="box">
+    <strong>在项目中：</strong>解析CSV时如果某行格式不对、接口超时了、数据拉不到——全部用 try/except 兜底，脚本不会中途崩掉。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">进阶</span> sorted() + 切片 &mdash; 排序取Top-N</h3>
+  <pre>data = [{<span class="st">"name"</span>:<span class="st">"A"</span>, <span class="st">"score"</span>:<span class="num">80</span>}, {<span class="st">"name"</span>:<span class="st">"B"</span>, <span class="st">"score"</span>:<span class="num">95</span>}, {<span class="st">"name"</span>:<span class="st">"C"</span>, <span class="st">"score"</span>:<span class="num">60</span>}]
+top2 = <span class="fn">sorted</span>(data, key=<span class="kw">lambda</span> x: x[<span class="st">"score"</span>], reverse=<span class="kw">True</span>)[:<span class="num">2</span>]
+<span class="cm"># 按score降序排列，取前2名 → [{"name":"B","score":95}, {"name":"A","score":80}]</span></pre>
+  <div class="box">
+    项目中大量用这个模式做 "Top 20 用户"、"Top 20 目录"等排行。
+  </div>
+</div>
+</section>
+
+<!-- ===== PART 2 ===== -->
+<div class="group-head g2">第二大类：HTTP 网络请求 &amp; REST API</div>
+
+<section>
+<h2>2.1 电脑之间怎么说话？HTTP 协议</h2>
+<div class="tech-card">
+  <h3><span class="tag t-api">核心</span> 什么是 HTTP 请求？</h3>
+  <p>你在浏览器里输入 <code>http://10.0.3.32:8080/info</code> 并回车，这个过程就是发了一个<strong>HTTP GET 请求</strong>：</p>
+  <ul>
+    <li><strong>http://</strong> —— 协议类型</li>
+    <li><strong>10.0.3.32</strong> —— 服务器的IP地址(就像门牌号)</li>
+    <li><strong>:8080</strong> —— 端口号(就像房间号，HTTP默认是80)</li>
+    <li><strong>/info</strong> —— 你要访问的"路径"，告诉服务器你要什么</li>
+  </ul>
+  <div class="box">
+    这个项目用 Python 的 <code>requests</code> 库代替浏览器，自动发请求、收响应。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-api">核心</span> requests 库的三个核心操作</h3>
+  <pre><span class="kw">import</span> requests
+
+<span class="cm"># 1. 发GET请求（问服务器要数据）</span>
+resp = requests.get(<span class="st">"http://10.0.3.32:8080/info"</span>)
+
+<span class="cm"># 2. 检查HTTP状态码（200=成功，404=找不到，500=服务器炸了）</span>
+<span class="kw">if</span> resp.status_code == <span class="num">200</span>:
+    data = resp.text    <span class="cm"># 3. 拿到服务器返回的内容（纯文本）</span></pre>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-api">核心</span> URL 参数 —— 像点菜一样"定制"请求</h3>
+  <p>问号后面是参数，用 <code>&amp;</code> 分隔多个参数：</p>
+  <pre>http://10.0.3.32:8080/histogram?<span class="kw">set</span>=files&amp;<span class="kw">type</span>=fileSize&amp;<span class="kw">histogramOutput</span>=csv</pre>
+  <p>含义：</p>
+  <ul>
+    <li><code>set=files</code> —— 查文件（不是查目录）</li>
+    <li><code>type=fileSize</code> —— 按文件大小分组</li>
+    <li><code>histogramOutput=csv</code> —— 返回格式用CSV</li>
+  </ul>
+  <div class="box">
+    在代码中，用 <code>requests.get(url, params={"set":"files","type":"fileSize"})</code> 的方式传参，requests 会自动拼到 URL 上，比自己拼字符串安全得多。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-api">进阶</span> timeout &mdash; 等太久就别等了</h3>
+  <p>如果你不设超时时间，服务器卡住了你的程序会<strong>永远等着</strong>。所以一定要设：</p>
+  <pre>requests.get(url, timeout=<span class="num">300</span>)   <span class="cm"># 最多等300秒(5分钟)</span></pre>
+  <div class="box">
+    本项目设 300 秒是因为 NNA 查询海量元数据可能需要几分钟。如果是普通网页请求，一般设 10-30 秒就够了。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-api">核心</span> 什么是 REST API？</h3>
+  <p>REST API 就是一种<strong>用 HTTP 来操作数据的标准风格</strong>：</p>
+  <table>
+    <tr><th>HTTP方法</th><th>含义</th><th>本项目用的</th></tr>
+    <tr><td>GET</td><td>读取/查询数据</td><td>全部都是 GET</td></tr>
+    <tr><td>POST</td><td>创建新数据</td><td>没用到</td></tr>
+    <tr><td>PUT</td><td>更新已有数据</td><td>没用到</td></tr>
+    <tr><td>DELETE</td><td>删除数据</td><td>没用到</td></tr>
+  </table>
+  <div class="box">
+    本项目只用 GET，因为它的任务就是<strong>读数据、做分析</strong>，不需要修改集群。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-api">进阶</span> graceful degradation —— 优雅降级</h3>
+  <p>这是一种重要的设计思想：<strong>某个环节挂了，不影响其他环节</strong>。</p>
+  <pre><span class="kw">def</span> <span class="fn">api_get</span>(path, params=None):
+    <span class="kw">try</span>:
+        resp = requests.get(...)
+        <span class="kw">return</span> resp.text
+    <span class="kw">except</span>:
+        <span class="kw">return</span> <span class="st">None</span>    <span class="cm"># 不抛异常，返回None，让调用方自行处理</span></pre>
+  <div class="box">
+    如果第6个API挂了，第7-10个API照样能执行，报告里会标注"数据拉取失败"，而不是整个脚本崩溃。<br>
+    这叫"宁可少干活，也不能不干活"。
+  </div>
+</div>
+</section>
+
+<!-- ===== PART 3 ===== -->
+<div class="group-head g3">第三大类：HDFS 大数据存储</div>
+
+<section>
+<h2>3.1 什么是 HDFS？</h2>
+<div class="tech-card">
+  <h3><span class="tag t-hdfs">核心</span> HDFS = Hadoop 分布式文件系统</h3>
+  <p>普通电脑的硬盘装不下 TB/PB 级别的数据，所以需要把数据<strong>拆分后存到多台服务器上</strong>。</p>
+  <p>HDFS 就是做这件事的系统，"分布式"意思是数据分散在很多台机器上，但对使用者来说<strong>看起来像一台大电脑</strong>。</p>
+
+  <h4>最核心的两个角色：</h4>
+  <table>
+    <tr><th>角色</th><th>职责</th><th>类比</th></tr>
+    <tr>
+      <td><strong>NameNode</strong></td>
+      <td>存"目录树"——哪个文件在哪个位置、分成几个块、每个块在哪些机器上</td>
+      <td>图书馆的<strong>目录卡片</strong>——告诉你书在哪个书架</td>
+    </tr>
+    <tr>
+      <td><strong>DataNode</strong></td>
+      <td>存"实际数据"——文件的真实内容</td>
+      <td>图书馆的<strong>书架</strong>——真正放书的地方</td>
+    </tr>
+  </table>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-hdfs">核心</span> INode —— NameNode 里的一条"目录卡片"</h3>
+  <p>HDFS 中每一个文件或目录，在 NameNode 内存中都对应一条<strong>INode 记录</strong>，包含：</p>
+  <ul>
+    <li>文件名/目录名</li>
+    <li>文件大小</li>
+    <li>所有者、所属组、权限</li>
+    <li>副本数</li>
+    <li>每个块在哪些 DataNode 上</li>
+    <li>创建时间、最后访问时间</li>
+  </ul>
+  <p>每条 INode 约占用 <strong>150 字节</strong> 的 NameNode 堆内存。</p>
+  <div class="box-warn box">
+    <strong>这就是小文件问题的根因：</strong><br>
+    1000万个文件 → 1000万条 INode → 约1.5GB NameNode 内存被吃掉。<br>
+    而你实际存储的数据可能只有几十GB！<strong>元数据开销远超数据本身</strong>。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-hdfs">核心</span> Block（块）—— HDFS存储的基本单位</h3>
+  <p>HDFS 不会把一个100MB的文件当整体存，而是<strong>切成固定大小的块</strong>分别存储：</p>
+  <ul>
+    <li>默认块大小是 <strong>128MB</strong>（Hadoop 2.x+）</li>
+    <li>一个 300MB 的文件会被切成 3 个块：128MB + 128MB + 44MB</li>
+    <li>每个块可能分布在不同 DataNode 上</li>
+  </ul>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-hdfs">核心</span> 副本（Replica）—— 防止数据丢失</h3>
+  <p>如果一台服务器坏了，数据就丢了？不会。HDFS 默认给每个块存 <strong>3 份副本</strong>：</p>
+  <ul>
+    <li>一份在本地机架</li>
+    <li>一份在同机架的另一台机器</li>
+    <li>一份在另一个机架</li>
+  </ul>
+  <p>代价是 <strong>存储空间 ×3</strong>。所以副本数是个需要权衡的配置。</p>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-hdfs">进阶</span> 纠删码（Erasure Coding）—— 比副本更省空间</h3>
+  <p>HDFS 3.x 引入了纠删码，用<strong>数学算法</strong>的方式保证数据安全，而不是暴力拷贝。</p>
+  <table>
+    <tr><th>策略</th><th>存储开销</th><th>容错能力</th></tr>
+    <tr><td>3 副本</td><td><strong>3倍</strong></td><td>任意 2 台机器坏了都没事</td></tr>
+    <tr><td>RS-6-3-1024k（纠删码）</td><td><strong>1.5倍</strong></td><td>任意 3 个块丢失都能恢复</td></tr>
+  </table>
+  <div class="box">
+    <strong>从报告可以看到：</strong>这个集群已经有 388,434 个文件用了纠删码(RS-6-3-1024k)。<br>
+    对于冷数据（不经常访问的），从3副本迁移到纠删码，能<strong>直接省一半存储空间</strong>。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-hdfs">核心</span> FSImage —— NameNode 的"快照"</h3>
+  <p>FSImage 是 NameNode 在某个时刻对整个文件系统元数据的<strong>完整快照</strong>，可以理解为"整个目录树的一个冻结版本"。</p>
+  <p>NameNode 启动时会加载 FSImage，然后重放 edit log（操作日志）来恢复到最新状态。</p>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-hdfs">核心</span> diskSpaceConsumed vs fileSize</h3>
+  <p>这是项目里最容易混淆的两个概念：</p>
+  <table>
+    <tr><th></th><th>fileSize</th><th>diskSpaceConsumed</th></tr>
+    <tr><td>含义</td><td>文件本身有多大</td><td><strong>实际占了多少磁盘空间</strong></td></tr>
+    <tr><td>公式</td><td>= 文件字节数</td><td>= fileSize × 副本数</td></tr>
+    <tr><td>例：128MB, 3副本</td><td>128 MB</td><td><strong>384 MB</strong></td></tr>
+    <tr><td>例：128MB, RS-6-3-1024k</td><td>128 MB</td><td><strong>192 MB</strong></td></tr>
+  </table>
+  <div class="box">
+    运维人员关心 diskSpaceConsumed，因为买磁盘是按这个算钱的。<br>
+    报告里 /DC 目录占用 553.64 TB 指的是 diskSpaceConsumed（真实物理空间）。
+  </div>
+</div>
+</section>
+
+<!-- ===== PART 4 ===== -->
+<div class="group-head g4">第四大类：NNA（NameNode Analytics）</div>
+
+<section>
+<h2>4.1 NNA 是什么？为什么需要它？</h2>
+<div class="tech-card">
+  <h3><span class="tag t-hdfs">核心</span> NNA = NameNode Analytics</h3>
+  <p>NNA 是 <strong>LinkedIn 开源</strong>的一个辅助服务，专门用来<strong>分析 HDFS 的元数据</strong>。</p>
+  <p><strong>它干了什么：</strong></p>
+  <ol>
+    <li>把 NameNode 的 FSImage 快照加载到自己的内存里</li>
+    <li>对这份数据建立<strong>索引</strong>（按文件大小、用户、目录等维度），支持快速查询</li>
+    <li>对外提供 <strong>REST API</strong>，让外部程序可以像查数据库一样查 HDFS 元数据</li>
+  </ol>
+
+  <h4>为什么不用 HDFS 自带的命令？</h4>
+  <table>
+    <tr><th>方式</th><th>速度</th><th>能力</th></tr>
+    <tr><td><code>hdfs fsck /</code></td><td>可能要等几个小时</td><td>只能遍历，不能分组/聚合/排序</td></tr>
+    <tr><td><code>hdfs dfsadmin -report</code></td><td>秒级</td><td>只能看集群整体状态，看不到文件级别</td></tr>
+    <tr><td><strong>NNA REST API</strong></td><td>秒到分钟级</td><td>可以按任意维度分组、过滤、排序、聚合</td></tr>
+  </table>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-hdfs">核心</span> 本项目用到的3个 NNA API 端点</h3>
+
+  <h4>端点1: <code>GET /info</code></h4>
+  <p>返回集群当前状态：INode总数、文件数、目录数、TxID等。</p>
+  <p>本项目中用于填充报告的"总体概况"章节。</p>
+
+  <h4>端点2: <code>GET /histogram</code> —— 直方图（分组统计）</h4>
+  <p>"给我按某个维度分组，统计每组有多少个文件"</p>
+  <table>
+    <tr><th>参数</th><th>取值</th><th>含义</th></tr>
+    <tr><td>set</td><td>files</td><td>只查文件</td></tr>
+    <tr><td>type</td><td>fileSize / user / group / parentDir / fileReplica / fileType</td><td>按什么维度分组</td></tr>
+    <tr><td>histogramOutput</td><td>csv</td><td>输出格式</td></tr>
+    <tr><td>sum</td><td>count / diskspaceConsumed</td><td>聚合方式（数个数 vs 算空间）</td></tr>
+    <tr><td>parentDirDepth</td><td>1</td><td>查到第几层目录</td></tr>
+    <tr><td>top + sortDescending</td><td>20 + true</td><td>只取前20条并降序</td></tr>
+  </table>
+
+  <h4>端点3: <code>GET /filter</code> —— 条件过滤（筛选符合某条件的文件）</h4>
+  <p>"有多少文件满足XXX条件？"</p>
+  <table>
+    <tr><th>过滤器</th><th>含义</th><th>本项目用法</th></tr>
+    <tr><td><code>fileSize:gt:134217728</code></td><td>文件大小 &gt; 128MB</td><td>统计大文件</td></tr>
+    <tr><td><code>accessTime:olderThanYears:1</code></td><td>最后访问时间 &gt; 1年前</td><td>统计陈旧文件</td></tr>
+    <tr><td><code>fileSize:eq:0</code></td><td>文件大小 = 0</td><td>统计空文件</td></tr>
+  </table>
+  <div class="box">
+    <strong>注意：</strong>/histogram 返回的是 CSV 文本（需要解析），/filter 返回的是<strong>一个纯数字</strong>（因为加了 sum=count，直接给你总数）。
+  </div>
+</div>
+</section>
+
+<!-- ===== PART 5 ===== -->
+<div class="group-head g4">第五大类：数据格式与报告生成</div>
+
+<section>
+<h2>5.1 csv 标准库 —— 写 CSV 文件</h2>
+<div class="tech-card">
+  <h3><span class="tag t-py">基础</span> csv.writer 怎么用</h3>
+  <pre><span class="kw">import</span> csv
+<span class="kw">with</span> <span class="fn">open</span>(<span class="st">"output.csv"</span>, <span class="st">"w"</span>, newline=<span class="st">""</span>) <span class="kw">as</span> f:
+    writer = csv.writer(f)
+    writer.writerow([<span class="st">"姓名"</span>, <span class="st">"年龄"</span>])      <span class="cm"># 写表头</span>
+    writer.writerow([<span class="st">"张三"</span>, <span class="num">25</span>])         <span class="cm"># 写数据行</span>
+    writer.writerow([<span class="st">"李四"</span>, <span class="num">30</span>])</pre>
+  <div class="box">
+    <strong>为什么需要 newline=""？</strong> 在 Windows 上，如果不加这个参数，csv.writer 会在每行后面多写一个空行。这是 Python 在 Windows 下的历史坑。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">基础</span> os.makedirs —— 自动创建目录</h3>
+  <pre>os.makedirs(<span class="st">"/tmp/nna_report"</span>, exist_ok=<span class="kw">True</span>)</pre>
+  <ul>
+    <li>没有这个目录就创建它</li>
+    <li><code>exist_ok=True</code>：目录已存在也不报错（不加的话会报错）</li>
+    <li>会自动创建所有中间目录（类似 <code>mkdir -p</code>）</li>
+  </ul>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">基础</span> Markdown —— 人类可读的轻量标记语言</h3>
+  <p>生成的报告是 <code>.md</code> 文件，它用最简单的纯文本语法来排版：</p>
+  <pre><span class="cm"># 一级标题</span>
+<span class="cm">## 二级标题</span>
+
+<span class="cm">| 列1 | 列2 |</span>         <span class="cm">表格</span>
+<span class="cm">|-----|-----|</span>
+<span class="cm">| 值1 | 值2 |</span>
+
+<span class="kw">**</span>加粗文字<span class="kw">**</span></pre>
+  <div class="box">
+    Markdown 文件可以直接在 GitHub/GitLab 上预览渲染效果，也可以导出为 PDF。运维报告用这个格式非常方便。
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">进阶</span> argparse —— 让脚本支持命令行参数</h3>
+  <pre><span class="kw">import</span> argparse
+
+parser = argparse.ArgumentParser(description=<span class="st">"NNA 集群分析"</span>)
+parser.add_argument(<span class="st">"--host"</span>, default=<span class="st">"10.0.3.32"</span>, help=<span class="st">"NNA主机"</span>)
+parser.add_argument(<span class="st">"--port"</span>, default=<span class="num">8080</span>, type=<span class="kw">int</span>, help=<span class="st">"端口"</span>)
+parser.add_argument(<span class="st">"--output"</span>, default=<span class="st">"/tmp/nna_report"</span>, help=<span class="st">"输出目录"</span>)
+args = parser.parse_args()
+
+<span class="fn">print</span>(args.host)   <span class="cm"># 用户传了 --host xxx 就用用户的，否则用默认值</span></pre>
+  <div class="box">
+    这样用的时候就能灵活切换目标：<br>
+    <code>python3 nna_analyzer.py --host 192.168.1.100 --port 9090</code>
+  </div>
+</div>
+
+<div class="tech-card">
+  <h3><span class="tag t-py">工具</span> datetime —— 获取当前时间</h3>
+  <pre><span class="kw">from</span> datetime <span class="kw">import</span> datetime
+now = datetime.now().strftime(<span class="st">"%Y-%m-%d %H:%M:%S"</span>)
+<span class="cm"># 结果: "2026-08-12 20:22:40"</span></pre>
+  <p>报告里会显示生成时间，方便区分不同批次的报告。</p>
+</div>
+</section>
+
+<!-- ===== SUMMARY ===== -->
+<section>
+<h2>总结：技术栈一张图</h2>
+
+<table>
+  <tr><th>层级</th><th>技术</th><th>难度</th><th>在项目中的位置</th></tr>
+  <tr><td>Python语言</td><td>函数、变量、循环、字典、列表、f-string、import、try/except</td><td>基础</td><td>贯穿全文</td></tr>
+  <tr><td>Python标准库</td><td>csv、os、argparse、datetime</td><td>基础</td><td>CSV输出、命令行入口</td></tr>
+  <tr><td>第三方库</td><td>requests（HTTP客户端）</td><td>基础</td><td>所有API调用</td></tr>
+  <tr><td>网络协议</td><td>HTTP GET、URL参数、状态码、超时</td><td>基础</td><td>api_get() 函数</td></tr>
+  <tr><td>设计模式</td><td>优雅降级、分层架构、CLI工具模式</td><td>中级</td><td>main()、generate_report()</td></tr>
+  <tr><td>大数据</td><td>HDFS、NameNode/DataNode、INode、Block、副本、纠删码、FSImage</td><td>中级</td><td>API参数含义、报告解读</td></tr>
+  <tr><td>运维工具</td><td>NNA、histogram查询、filter查询、diskspaceConsumed</td><td>中级</td><td>10个采集函数</td></tr>
+  <tr><td>数据格式</td><td>CSV、Markdown</td><td>基础</td><td>输出层</td></tr>
+  <tr><td>数据清洗</td><td>字符串split、int转换、排序、切片Top-N</td><td>基础</td><td>parse_histogram_csv()</td></tr>
+</table>
+
+<div class="box" style="margin-top:20px;">
+  <strong>一句话概括技术难度：</strong><br>
+  这个项目的 Python 代码本身不算难（1个第三方库 + 标准库），<br>
+  真正需要理解的是 <strong>HDFS 的底层概念</strong>（小文件问题、副本策略、纠删码）和<strong>NNA API 的参数语义</strong>。<br>
+  把这些概念吃透了，代码一看就懂。
+</div>
+</section>
+
+</main>
+</body>
+</html>

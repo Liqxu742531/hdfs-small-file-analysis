@@ -1,0 +1,15 @@
+# ---- 原始 fsimage 导出数据（1.5GB，超出仓库体积上限，不入库）----
+fsimage.csv
+*.csv.gz
+
+# ---- 系统与临时文件 ----
+.DS_Store
+__MACOSX/
+._*
+Thumbs.db
+
+# ---- Python ----
+__pycache__/
+*.pyc
+.venv/
+venv/

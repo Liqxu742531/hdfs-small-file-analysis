@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NNA HDFS集群元数据分析器 - 深度教学文档</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-card: #f8f9fb;
+    --bg-code: #f0f1f3;
+    --text: #1a1a2e;
+    --text-secondary: #555;
+    --text-tertiary: #888;
+    --border: #e0e2e8;
+    --accent: #378ADD;
+    --accent-light: #E6F1FB;
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --teal: #0F6E56;
+    --teal-light: #E1F5EE;
+    --coral: #D85A30;
+    --coral-light: #FAECE7;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --font-sans: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    --font-mono: "SF Mono", "Fira Code", "Consolas", monospace;
+    --radius: 10px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--font-sans);
+    color: var(--text);
+    background: #f5f6f8;
+    line-height: 1.8;
+  }
+
+  /* ---- NAV ---- */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex; align-items: center; gap: 28px;
+    height: 48px; overflow-x: auto;
+  }
+  nav a {
+    font-size: 13px; color: var(--text-secondary); text-decoration: none;
+    white-space: nowrap; font-weight: 500;
+  }
+  nav a:hover { color: var(--accent); }
+
+  /* ---- HERO ---- */
+  .hero {
+    background: linear-gradient(135deg, #eef2fb 0%, #e8f0f8 50%, #eaf5f2 100%);
+    padding: 60px 48px 48px;
+    text-align: center;
+  }
+  .hero h1 { font-size: 32px; font-weight: 600; color: var(--text); }
+  .hero .sub { font-size: 15px; color: var(--text-secondary); margin-top: 8px; }
+  .hero .badges { display: flex; justify-content: center; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+  .hero .badge {
+    font-size: 12px; padding: 4px 14px; border-radius: 20px;
+    font-weight: 500; letter-spacing: 0.3px;
+  }
+  .b-py  { background: #F0EFFE; color: var(--purple); }
+  .b-api { background: #E6F1FB; color: var(--accent); }
+  .b-hdp { background: #E1F5EE; color: var(--teal); }
+  .b-cli { background: #FAECE7; color: var(--coral); }
+
+  /* ---- MAIN ---- */
+  main { max-width: 860px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  section { margin-bottom: 56px; }
+  section h2 {
+    font-size: 22px; font-weight: 600; color: var(--text);
+    border-bottom: 2px solid var(--accent); padding-bottom: 8px; margin-bottom: 24px;
+  }
+  section h3 {
+    font-size: 17px; font-weight: 600; color: var(--text); margin: 28px 0 12px;
+  }
+  section h4 {
+    font-size: 14px; font-weight: 600; color: var(--text-secondary); margin: 20px 0 8px;
+    padding-left: 12px; border-left: 3px solid var(--accent);
+  }
+  p { font-size: 14px; color: var(--text-secondary); margin-bottom: 12px; }
+  strong { color: var(--text); }
+
+  /* ---- CARD ---- */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 24px; margin-bottom: 16px;
+  }
+  .card-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 8px; }
+
+  /* ---- TABLE ---- */
+  table {
+    width: 100%; border-collapse: collapse; margin-bottom: 16px;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 10px 14px; text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th { background: var(--bg-card); font-weight: 600; color: var(--text); }
+  tr:hover td { background: #f8f9fb; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---- CODE ---- */
+  code {
+    font-family: var(--font-mono); font-size: 12.5px;
+    background: var(--bg-code); padding: 2px 6px; border-radius: 4px;
+    color: var(--coral);
+  }
+  pre {
+    background: #1e1e2e; color: #cdd6f4; border-radius: var(--radius);
+    padding: 18px 22px; overflow-x: auto; line-height: 1.65;
+    font-family: var(--font-mono); font-size: 13px; margin-bottom: 16px;
+  }
+  pre .kw { color: #cba6f7; }
+  pre .fn { color: #89b4fa; }
+  pre .st { color: #a6e3a1; }
+  pre .cm { color: #6c7086; }
+  pre .num { color: #fab387; }
+  pre .op { color: #f38ba8; }
+  pre .id { color: #f9e2af; }
+
+  /* ---- CALLOUT ---- */
+  .callout {
+    padding: 14px 20px; border-radius: var(--radius); margin-bottom: 16px;
+    font-size: 13px; border-left: 4px solid;
+  }
+  .callout-info  { background: var(--accent-light); border-color: var(--accent); color: #0C447C; }
+  .callout-warn  { background: var(--amber-light); border-color: var(--amber); color: #412402; }
+  .callout-tip   { background: var(--teal-light); border-color: var(--teal); color: #04342C; }
+  .callout-why   { background: var(--purple-light); border-color: var(--purple); color: #26215C; }
+
+  /* ---- FLOW BOX ---- */
+  .flow-row {
+    display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .flow-step {
+    background: var(--accent-light); border: 1px solid var(--accent);
+    border-radius: 8px; padding: 8px 16px; font-size: 13px;
+    font-weight: 500; color: #0C447C; white-space: nowrap;
+  }
+  .flow-arrow { font-size: 18px; color: var(--accent); font-weight: 600; }
+
+  /* ---- RESPONSIVE ---- */
+  @media (max-width: 600px) {
+    .hero { padding: 40px 20px 30px; }
+    .hero h1 { font-size: 24px; }
+    main { padding: 24px 16px 60px; }
+    pre { font-size: 11.5px; padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="#s1">1. 项目定位</a>
+  <a href="#s2">2. 核心功能</a>
+  <a href="#s3">3. 技术架构</a>
+  <a href="#s4">4. 实现步骤</a>
+  <a href="#s5">5. 底层原理</a>
+  <a href="#s6">6. 复刻指南</a>
+</nav>
+
+<div class="hero">
+  <h1>NNA HDFS 集群元数据分析器</h1>
+  <p class="sub">从零吃透一个完整的集群运维工具 —— 架构、代码、原理、复刻</p>
+  <div class="badges">
+    <span class="badge b-py">Python 3</span>
+    <span class="badge b-api">NNA REST API</span>
+    <span class="badge b-hdp">Hadoop HDFS</span>
+    <span class="badge b-cli">CLI 命令行工具</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ======== SECTION 1 ======== -->
+<section id="s1">
+<h2>1. 项目定位 —— 它是做什么的</h2>
+
+<h3>1.1 一句话定义</h3>
+<div class="card">
+  <p style="font-size:15px;font-weight:600;color:var(--text);margin:0;">
+    一个基于 NNA (NameNode Analytics) REST API 的 <strong>HDFS 集群元数据健康诊断工具</strong>，
+    自动拉取集群的 10 项核心指标，生成 CSV 数据文件和 Markdown 分析报告，
+    并给出可执行的优化建议。
+  </p>
+</div>
+
+<h3>1.2 它解决的真实痛点</h3>
+
+<div class="callout callout-why">
+  <strong>背景场景：</strong>假设你管理着一个 Hadoop 大数据集群，上面跑着每天数百个 ETL 任务。
+  某天你发现集群变慢了、NameNode 内存吃紧、存储空间告警。运维团队想知道：
+  <em>到底谁在用集群？哪些目录占空间最多？有多少小文件拖垮了 NameNode？有多少无用的历史数据可以清理？</em>
+</div>
+
+<p>这些问题在 HDFS 原生管理界面很难批量回答。你需要一个工具能 <strong>自动化、批量、结构化地</strong> 给出答案。</p>
+
+<p>这个项目的 NNA 分析器做的正是这件事 —— 它像一个集群体检医生，一次性查出 10 项关键指标，并告诉你"哪里有问题，怎么改"。</p>
+
+<h3>1.3 项目文件结构</h3>
+
+<table>
+  <thead><tr><th>文件/目录</th><th>作用</th><th>类型</th></tr></thead>
+  <tbody>
+    <tr><td><code>nna_analyzer.py</code></td><td>核心脚本，唯一执行入口</td><td>Python 源文件 (425行)</td></tr>
+    <tr><td><code>fsimage.csv</code></td><td>大文件分析参考数据 (1.5GB)</td><td>外部数据源</td></tr>
+    <tr><td><code>nna_report/</code></td><td>脚本生成的输出目录</td><td>输出结果</td></tr>
+    <tr><td><code>nna_report/*.csv</code></td><td>5个结构化数据文件</td><td>分析产物</td></tr>
+    <tr><td><code>nna_report/nna_cluster_report.md</code></td><td>Markdown 汇总报告</td><td>最终交付物</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ======== SECTION 2 ======== -->
+<section id="s2">
+<h2>2. 核心功能与业务流程</h2>
+
+<h3>2.1 10 项数据采集维度全景图</h3>
+
+<div class="flow-row">
+  <span class="flow-step">集群基本信息</span><span class="flow-arrow">→</span>
+  <span class="flow-step">文件大小分布</span><span class="flow-arrow">→</span>
+  <span class="flow-step">副本数分布</span><span class="flow-arrow">→</span>
+  <span class="flow-step">用户分布 Top20</span><span class="flow-arrow">→</span>
+  <span class="flow-step">用户组分布</span>
+</div>
+<div class="flow-row">
+  <span class="flow-step">文件类型分布</span><span class="flow-arrow">→</span>
+  <span class="flow-step">大目录 Top20</span><span class="flow-arrow">→</span>
+  <span class="flow-step">大文件 &gt;128MB</span><span class="flow-arrow">→</span>
+  <span class="flow-step">陈旧文件 &gt;1年</span><span class="flow-arrow">→</span>
+  <span class="flow-step">0字节空文件</span>
+</div>
+
+<h3>2.2 每个指标的业务含义</h3>
+
+<table>
+  <thead>
+    <tr><th>#</th><th>采集指标</th><th>API端点</th><th>业务意义</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>集群基本信息</td><td><code>GET /info</code></td><td>NameNode状态、INode总数、文件/目录比例、TxID——判断集群是否健康</td></tr>
+    <tr><td>2</td><td>文件大小分布</td><td><code>GET /histogram?type=fileSize</code></td><td>小文件（&lt;1MB）过多会压垮NameNode内存，HDFS不适合存小文件</td></tr>
+    <tr><td>3</td><td>副本数分布</td><td><code>GET /histogram?type=fileReplica</code></td><td>单副本=数据丢失风险；高副本=浪费存储；还有EC纠删码</td></tr>
+    <tr><td>4</td><td>用户分布</td><td><code>GET /histogram?type=user</code></td><td>哪个用户创建了最多文件？追责和容量规划的关键</td></tr>
+    <tr><td>5</td><td>用户组分布</td><td><code>GET /histogram?type=group</code></td><td>哪个业务团队消耗资源最多？</td></tr>
+    <tr><td>6</td><td>文件类型分布</td><td><code>GET /histogram?type=fileType</code></td><td>了解集群中存储的数据格式构成（parquet/orc/txt等）</td></tr>
+    <tr><td>7</td><td>大目录排行</td><td><code>GET /histogram?type=parentDir&sum=diskspaceConsumed</code></td><td>哪些一级目录占用了最大空间？指导存储优化</td></tr>
+    <tr><td>8</td><td>大文件统计</td><td><code>GET /filter?filters=fileSize:gt:128MB</code></td><td>大文件可能阻塞DataNode、影响读取性能</td></tr>
+    <tr><td>9</td><td>陈旧文件</td><td><code>GET /filter?filters=accessTime:olderThanYears:1</code></td><td>超过1年未访问的文件是冷数据，可归档以释放热存储</td></tr>
+    <tr><td>10</td><td>0字节空文件</td><td><code>GET /filter?filters=fileSize:eq:0</code></td><td>空文件通常是任务失败残留，纯占NameNode内存</td></tr>
+  </tbody>
+</table>
+
+<h3>2.3 完整业务流程</h3>
+
+<div class="flow-row">
+  <span class="flow-step">CLI参数解析</span><span class="flow-arrow">→</span>
+  <span class="flow-step">创建输出目录</span><span class="flow-arrow">→</span>
+  <span class="flow-step">串行调用10个API</span><span class="flow-arrow">→</span>
+  <span class="flow-step">解析CSV响应</span><span class="flow-arrow">→</span>
+  <span class="flow-step">排序/聚合</span><span class="flow-arrow">→</span>
+  <span class="flow-step">生成5个CSV</span><span class="flow-arrow">→</span>
+  <span class="flow-step">生成MD报告</span><span class="flow-arrow">→</span>
+  <span class="flow-step">输出优化建议</span>
+</div>
+
+<div class="callout callout-info">
+  <strong>关键设计决策：</strong>脚本采用 <strong>串行同步</strong> 模式而非异步并发。原因是 NNA 服务端本身是单线程处理查询，并发请求会被排队甚至拒绝。这是针对大数据集群运维工具的合理权衡，而非设计缺陷。
+</div>
+</section>
+
+<!-- ======== SECTION 3 ======== -->
+<section id="s3">
+<h2>3. 技术架构与分层设计</h2>
+
+<h3>3.1 三层架构详解</h3>
+
+<p>整个脚本可以清晰地划分为三个层次，每层职责单一、边界清晰：</p>
+
+<div class="card">
+  <div class="card-title" style="color:var(--accent);">Layer 1 — 数据采集层 (第18-146行)</div>
+  <table>
+    <thead><tr><th>函数</th><th>代码行</th><th>职责</th></tr></thead>
+    <tbody>
+      <tr><td><code>api_get(path, params)</code></td><td>25-39</td><td>统一的 HTTP GET 封装：构造URL、超时300秒、错误处理、返回原始文本</td></tr>
+      <tr><td><code>parse_histogram_csv(text)</code></td><td>41-57</td><td>将 NNA 返回的无表头CSV文本解析为 <code>[{bucket, count}]</code> 结构</td></tr>
+      <tr><td><code>get_content_summary()</code></td><td>61-65</td><td>获取集群信息 (INode总数、文件/目录比、TxID)</td></tr>
+      <tr><td><code>get_file_size_histogram()</code></td><td>67-71</td><td>文件大小直方图</td></tr>
+      <tr><td><code>get_file_replica_histogram()</code></td><td>73-77</td><td>副本数直方图</td></tr>
+      <tr><td><code>get_user_histogram()</code></td><td>79-83</td><td>用户文件数分布</td></tr>
+      <tr><td><code>get_group_histogram()</code></td><td>85-89</td><td>用户组文件数分布</td></tr>
+      <tr><td><code>get_file_type_histogram()</code></td><td>91-100</td><td>文件类型分布（额外参数<code>sum=count</code>）</td></tr>
+      <tr><td><code>get_top_dirs_by_size()</code></td><td>102-116</td><td>大目录排名（按<code>diskspaceConsumed</code>求和，<code>parentDirDepth=1</code>）</td></tr>
+      <tr><td><code>get_large_files()</code></td><td>118-126</td><td>过滤 >128MB 的大文件</td></tr>
+      <tr><td><code>get_old_files()</code></td><td>128-136</td><td>过滤超过1年未访问的文件</td></tr>
+      <tr><td><code>get_zero_byte_files()</code></td><td>138-146</td><td>过滤0字节文件</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title" style="color:var(--purple);">Layer 2 — 数据处理层 (第163-343行)</div>
+  <table>
+    <thead><tr><th>函数</th><th>代码行</th><th>职责</th></tr></thead>
+    <tbody>
+      <tr><td><code>format_size(bytes_val)</code></td><td>163-173</td><td>字节转人类可读格式（B→KB→MB→GB→TB→PB→EB）</td></tr>
+      <tr><td><code>generate_report(...)</code></td><td>175-343</td><td>接收所有10项数据，生成Markdown报告：逐章节排版表格，智能诊断建议</td></tr>
+      <tr><td>(内联排序)</td><td>212, 222, 234, 248</td><td>对用户、组、文件类型、目录数据做 <code>sorted(..., reverse=True)[:20]</code></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-title" style="color:var(--teal);">Layer 3 — 输出/入口层 (第150-425行)</div>
+  <table>
+    <thead><tr><th>函数</th><th>代码行</th><th>职责</th></tr></thead>
+    <tbody>
+      <tr><td><code>save_csv(filename, data, headers)</code></td><td>150-159</td><td>通用CSV写入：接收二维数组+表头，写入文件</td></tr>
+      <tr><td><code>main()</code></td><td>347-425</td><td>CLI入口：argparse解析参数→串行采集→保存CSV→生成报告→打印结果</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<h3>3.2 NNA 是什么？为什么不用 HDFS 原生命令？</h3>
+
+<div class="callout callout-tip">
+  <strong>NNA = NameNode Analytics</strong>，是 LinkedIn 开源的一个 HDFS NameNode 元数据分析服务。
+  它预先加载 FSImage 到内存中，对外提供 REST API，支持直方图、过滤、排序等查询。
+  相比 <code>hdfs dfsadmin -report</code> 或 <code>hdfs fsck</code>，NNA 的核心优势是：
+  它把整个 NameNode 的元数据（9,857,649 个文件 + 1,275,144 个目录）加载到内存中建立了可查询的数据模型，
+  你可以像查数据库一样对元数据进行聚合、分组、过滤 —— 传统命令行工具做不到这一点。
+</div>
+
+<h3>3.3 API 协议深度解析</h3>
+
+<table>
+  <thead><tr><th>API类型</th><th>端点</th><th>关键参数</th><th>返回格式</th></tr></thead>
+  <tbody>
+    <tr>
+      <td>集群信息</td>
+      <td><code>GET /info</code></td>
+      <td>无</td>
+      <td>纯文本键值对</td>
+    </tr>
+    <tr>
+      <td>直方图</td>
+      <td><code>GET /histogram</code></td>
+      <td>
+        <code>set=files</code> (数据集)<br>
+        <code>type=fileSize|user|group|parentDir|fileType|...</code><br>
+        <code>histogramOutput=csv</code><br>
+        <code>sum=count|diskspaceConsumed</code> (聚合方式)<br>
+        <code>parentDirDepth=1</code> (目录层级)<br>
+        <code>top=20&amp;sortDescending=true</code> (Top-N)
+      </td>
+      <td>无表头CSV: <code>bucket,count</code></td>
+    </tr>
+    <tr>
+      <td>条件过滤</td>
+      <td><code>GET /filter</code></td>
+      <td>
+        <code>set=files</code><br>
+        <code>filters=fileSize:gt:134217728</code> (大于128MB)<br>
+        <code>filters=accessTime:olderThanYears:1</code><br>
+        <code>filters=fileSize:eq:0</code><br>
+        <code>sum=count</code>
+      </td>
+      <td>纯数字: <code>319854</code></td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout callout-info">
+  <strong>注意：</strong> <code>/filter</code> 端点和 <code>/histogram</code> 端点返回格式不同。filter 返回的是 <strong>纯数字</strong>（聚合后的count），
+  而 histogram 返回的是 <strong>无表头的CSV行</strong>。这就是为什么代码中 <code>get_large_files()</code> 直接返回 <code>resp.text.strip()</code>，
+  而 histogram 类函数要经过 <code>parse_histogram_csv()</code> 解析。
+</div>
+</section>
+
+<!-- ======== SECTION 4 ======== -->
+<section id="s4">
+<h2>4. 完整开发实现步骤 — 逐行关键代码讲解</h2>
+
+<h3>4.1 Step 1: 项目骨架搭建 (第1-21行)</h3>
+
+<pre><span class="cm">#!/usr/bin/env python3</span>
+<span class="cm"># -*- coding: utf-8 -*-</span>
+<span class="kw">import</span> requests     <span class="cm"># HTTP客户端，唯一的外部依赖</span>
+<span class="kw">import</span> json         <span class="cm"># 未直接使用但保留给扩展</span>
+<span class="kw">import</span> csv          <span class="cm"># CSV文件写入</span>
+<span class="kw">import</span> os           <span class="cm"># 目录创建、路径拼接</span>
+<span class="kw">import</span> argparse     <span class="cm"># CLI参数解析</span>
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime
+
+<span class="cm"># 全局配置：默认NNA地址和输出路径</span>
+NNA_HOST = <span class="st">"10.0.3.32"</span>
+NNA_PORT = <span class="num">8080</span>
+OUTPUT_DIR = <span class="st">"/tmp/nna_report"</span>
+BASE_URL = <span class="id">f</span><span class="st">"http://{NNA_HOST}:{NNA_PORT}"</span></pre>
+
+<div class="callout callout-why">
+  <strong>为什么用全局变量而不是传参？</strong> 这是一种"便捷优先"的设计。对于运维脚本，直接修改文件头部的配置比每次敲命令行参数更方便。
+  同时，<code>main()</code> 函数中用 <code>global</code> 关键字覆盖这些默认值，命令行参数优先级高于默认值。
+</div>
+
+<h3>4.2 Step 2: HTTP 客户端封装 (第25-39行)</h3>
+
+<pre><span class="kw">def</span> <span class="fn">api_get</span>(path, params=None):
+    url = <span class="id">f</span><span class="st">"{BASE_URL}{path}"</span>
+    <span class="kw">try</span>:
+        resp = requests.get(url, params=params, timeout=<span class="num">300</span>)
+        <span class="kw">if</span> resp.status_code != <span class="num">200</span>:
+            body = resp.text[:<span class="num">300</span>] <span class="kw">if</span> resp.text <span class="kw">else</span> <span class="st">""</span>
+            <span class="fn">print</span>(<span class="id">f</span><span class="st">"[ERROR] {url}: HTTP {resp.status_code}"</span>)
+            <span class="kw">if</span> body:
+                <span class="fn">print</span>(<span class="id">f</span><span class="st">"  Response: {body}"</span>)
+            <span class="kw">return</span> <span class="st">None</span>
+        <span class="kw">return</span> resp.text
+    <span class="kw">except</span> <span class="id">Exception</span> <span class="kw">as</span> e:
+        <span class="fn">print</span>(<span class="id">f</span><span class="st">"[ERROR] {url}: {e}"</span>)
+        <span class="kw">return</span> <span class="st">None</span></pre>
+
+<div class="callout callout-tip">
+  <strong>为什么 timeout=300 秒？</strong> NNA 查询 FSImage 数据需要扫描内存中的数百万条记录。一个 histogram 查询可能需要几十秒到几分钟。
+  300秒的超时是保守估计 —— 对9,857,649个文件的集群，大查询耗时是可以接受的。
+</div>
+
+<div class="callout callout-why">
+  <strong>错误处理的设计哲学：返回 None 而不是抛异常。</strong>
+  这是运维脚本的常见模式 —— 某个接口挂了不应该阻止后续采集。
+  调用方通过 <code>if info_json:</code> 来判断数据是否有效，报告生成时对空数据给出 "数据拉取失败" 的提示。
+  这叫 <strong>优雅降级 (Graceful Degradation)</strong>。
+</div>
+
+<h3>4.3 Step 3: CSV 解析器 (第41-57行)</h3>
+
+<pre><span class="kw">def</span> <span class="fn">parse_histogram_csv</span>(text):
+    <span class="kw">if</span> <span class="kw">not</span> text:
+        <span class="kw">return</span> []
+    lines = text.strip().split(<span class="st">'\n'</span>)
+    result = []
+    <span class="kw">for</span> line <span class="kw">in</span> lines:
+        line = line.strip()
+        <span class="kw">if</span> <span class="kw">not</span> line:
+            <span class="kw">continue</span>
+        parts = line.split(<span class="st">','</span>)
+        <span class="kw">if</span> <span class="fn">len</span>(parts) >= <span class="num">2</span>:
+            <span class="kw">try</span>:
+                result.append({<span class="st">"bucket"</span>: parts[<span class="num">0</span>].strip(), <span class="st">"count"</span>: <span class="fn">int</span>(parts[<span class="num">1</span>].strip())})
+            <span class="kw">except</span> (<span class="id">ValueError</span>, <span class="id">IndexError</span>):
+                <span class="kw">pass</span>    <span class="cm"># 跳过格式不正确的行</span>
+    <span class="kw">return</span> result</pre>
+
+<div class="callout callout-why">
+  <strong>为什么不直接用 csv.reader？</strong> 因为 NNA 返回的 CSV 没有表头行，而且格式非常简单（只有两列）。
+  用 <code>split(',')</code> 比引入 csv 模块更轻量。异常处理用 <code>pass</code> 跳过坏行，保证鲁棒性 —— 宁可丢一行也不让整个脚本崩溃。
+</div>
+
+<h3>4.4 Step 4: 10个数据采集函数 (第61-146行) —— 两类模式</h3>
+
+<p>采集函数分为 <strong>两种模式</strong>：</p>
+
+<div class="card">
+  <div class="card-title">模式A: Histogram 查询 (返回 CSV) </div>
+  <p>以 <code>get_file_size_histogram()</code> 为例：</p>
+  <pre>text = api_get(<span class="st">"/histogram"</span>, {
+    <span class="st">"set"</span>: <span class="st">"files"</span>,
+    <span class="st">"type"</span>: <span class="st">"fileSize"</span>,          <span class="cm"># 查询什么维度</span>
+    <span class="st">"histogramOutput"</span>: <span class="st">"csv"</span>      <span class="cm"># 输出格式</span>
+})
+<span class="kw">return</span> parse_histogram_csv(text)   <span class="cm"># 统一解析为 [{bucket, count}]</span></pre>
+</div>
+
+<div class="card">
+  <div class="card-title">模式B: Filter 查询 (返回聚合数字) </div>
+  <p>以 <code>get_large_files()</code> 为例：</p>
+  <pre>text = api_get(<span class="st">"/filter"</span>, {
+    <span class="st">"set"</span>: <span class="st">"files"</span>,
+    <span class="st">"filters"</span>: <span class="st">"fileSize:gt:134217728"</span>,  <span class="cm"># 过滤条件</span>
+    <span class="st">"sum"</span>: <span class="st">"count"</span>
+})
+<span class="kw">return</span> text    <span class="cm"># 直接返回纯数字文本</span></pre>
+</div>
+
+<div class="callout callout-info">
+  <strong>为什么 134217728 = 128MB？</strong> 这是 128 × 1024 × 1024 的计算结果。在HDFS语境中，128MB是默认的 block size，
+  大于这个值的被视为"大文件"。这个阈值的选择是<strong>与HDFS默认配置对齐</strong> —— 不是随意选的"大"。
+</div>
+
+<h3>4.5 Step 5: 关键采集函数详解 —— parentDir 查询</h3>
+
+<pre><span class="kw">def</span> <span class="fn">get_top_dirs_by_size</span>():
+    text = api_get(<span class="st">"/histogram"</span>, {
+        <span class="st">"set"</span>: <span class="st">"files"</span>,
+        <span class="st">"type"</span>: <span class="st">"parentDir"</span>,
+        <span class="st">"histogramOutput"</span>: <span class="st">"csv"</span>,
+        <span class="st">"sum"</span>: <span class="st">"diskspaceConsumed"</span>,   <span class="cm"># 按实际占用磁盘空间聚合</span>
+        <span class="st">"parentDirDepth"</span>: <span class="st">"1"</span>,           <span class="cm"># 只分到一级目录（/user, /tmp, /DC...）</span>
+        <span class="st">"top"</span>: <span class="st">"20"</span>,                       <span class="cm"># 只取前20</span>
+        <span class="st">"sortDescending"</span>: <span class="st">"true"</span>        <span class="cm"># 降序排列</span>
+    })
+    <span class="kw">return</span> parse_histogram_csv(text)</pre>
+
+<div class="callout callout-tip">
+  <strong>diskspaceConsumed vs count：</strong> 如果你用 <code>sum=count</code>，看到的是"每个目录有多少文件"。
+  但运维更关心的是 <strong>每个目录占了多少存储空间</strong>（因为存储是要花钱的）。
+  <code>diskspaceConsumed</code> 会计算 <strong>fileSize × replicaCount</strong>（文件大小乘以副本数），
+  这才是磁盘上真实占用的字节数。比如报告显示 <code>/DC</code> 占用了 <strong>553.64 TB</strong>，这就是真实物理存储成本。
+</div>
+
+<h3>4.6 Step 6: 数据输出 —— CSV 与 Markdown 双格式 (第150-343行)</h3>
+
+<pre><span class="kw">def</span> <span class="fn">save_csv</span>(filename, data, headers):
+    filepath = os.path.join(OUTPUT_DIR, filename)
+    <span class="kw">with</span> <span class="fn">open</span>(filepath, <span class="st">'w'</span>, newline=<span class="st">''</span>, encoding=<span class="st">'utf-8'</span>) <span class="kw">as</span> f:
+        writer = csv.writer(f)
+        writer.writerow(headers)     <span class="cm"># 写入表头</span>
+        <span class="kw">for</span> row <span class="kw">in</span> data:
+            writer.writerow(row)      <span class="cm"># 逐行写入</span>
+    <span class="fn">print</span>(<span class="id">f</span><span class="st">"  -> 已保存: {filepath}"</span>)
+    <span class="kw">return</span> filepath</pre>
+
+<div class="callout callout-why">
+  <strong>为什么 CSV 和 Markdown 都要生成？</strong> 两种格式服务于不同场景：
+  <ul style="margin-top:6px;">
+    <li><strong>CSV</strong> → 结构化的原始数据，可以被 Excel/Pandas 导入，进一步做 BI 分析、可视化、对比历史趋势。</li>
+    <li><strong>Markdown</strong> → 人类可读的汇总报告，可以直接发给领导/同事看，或者在 GitLab/GitHub 上直接渲染预览。</li>
+  </ul>
+</div>
+
+<h3>4.7 Step 7: 智能建议引擎 (第297-341行)</h3>
+
+<p>这是整个脚本最有价值的模块 —— 它不是简单地"打印数字"，而是<strong>基于阈值规则自动诊断问题</strong>：</p>
+
+<pre><span class="cm"># 建议引擎的核心：阈值判断逻辑</span>
+suggestions = []
+
+<span class="cm"># 规则1: 单副本文件 > 1000 → 数据丢失风险</span>
+<span class="kw">for</span> item <span class="kw">in</span> file_replica_hist:
+    <span class="kw">if</span> item[<span class="st">'bucket'</span>] == <span class="st">'1'</span> <span class="kw">and</span> item[<span class="st">'count'</span>] > <span class="num">1000</span>:
+        suggestions.append(<span class="id">f</span><span class="st">"...单副本文件过多..."</span>)
+
+<span class="cm"># 规则2: 4/5/6副本 > 100 → 浪费存储</span>
+    <span class="kw">if</span> item[<span class="st">'bucket'</span>] <span class="kw">in</span> [<span class="st">'4'</span>, <span class="st">'5'</span>, <span class="st">'6'</span>] <span class="kw">and</span> item[<span class="st">'count'</span>] > <span class="num">100</span>:
+        suggestions.append(<span class="id">f</span><span class="st">"...高副本文件..."</span>)
+
+<span class="cm"># 规则3: 空文件 > 1000 → 建议清理</span>
+<span class="kw">if</span> zero_files <span class="kw">and</span> <span class="fn">int</span>(zero_files.strip()) > <span class="num">1000</span>:
+    suggestions.append(...)
+
+<span class="cm"># 规则4: 大文件 > 10000 → 考虑更大block size</span>
+<span class="kw">if</span> large_files <span class="kw">and</span> <span class="fn">int</span>(large_files.strip()) > <span class="num">10000</span>:
+    suggestions.append(...)
+
+<span class="cm"># 规则5: 陈旧文件 > 10000 → 建议冷热分离</span>
+<span class="kw">if</span> old_files <span class="kw">and</span> <span class="fn">int</span>(old_files.strip()) > <span class="num">10000</span>:
+    suggestions.append(...)</pre>
+
+<div class="callout callout-why">
+  <strong>阈值为什么选这些数字？</strong>
+  <ul style="margin-top:6px;">
+    <li><strong>1000</strong> 个空文件：少于这个数可能是正常的任务临时文件，超过就可能是系统性问题。</li>
+    <li><strong>10000</strong> 个大文件/陈旧文件：这是一个中等规模集群的合理阈值。对于这个集群（985万个文件），1万个只占约0.1%，是合理的报警门槛。</li>
+    <li>这些阈值<strong>不是硬编码的真理</strong>，而是经验值。在生产环境中你应该根据自己的集群规模调整。</li>
+  </ul>
+</div>
+
+<h3>4.8 Step 8: 主函数 —— 编排一切 (第347-425行)</h3>
+
+<pre><span class="kw">def</span> <span class="fn">main</span>():
+    <span class="kw">global</span> NNA_HOST, NNA_PORT, BASE_URL    <span class="cm"># 声明要修改全局变量</span>
+
+    <span class="cm"># 1. CLI参数解析</span>
+    parser = argparse.ArgumentParser(description=<span class="st">'NNA 集群元数据分析'</span>)
+    parser.add_argument(<span class="st">'--host'</span>, default=<span class="st">'10.0.3.32'</span>)
+    parser.add_argument(<span class="st">'--port'</span>, default=<span class="num">8080</span>, type=<span class="kw">int</span>)
+    parser.add_argument(<span class="st">'--output'</span>, default=<span class="st">'/tmp/nna_report'</span>)
+    args = parser.parse_args()
+
+    <span class="cm"># 2. 覆盖全局配置</span>
+    NNA_HOST = args.host
+    NNA_PORT = args.port
+    BASE_URL = <span class="id">f</span><span class="st">"http://{NNA_HOST}:{NNA_PORT}"</span>
+    OUTPUT_DIR = args.output
+
+    <span class="cm"># 3. 创建输出目录</span>
+    os.makedirs(OUTPUT_DIR, exist_ok=<span class="kw">True</span>)
+
+    <span class="cm"># 4. 串行采集全部10项数据</span>
+    info_json = get_content_summary()
+    file_size_hist = get_file_size_histogram()
+    <span class="cm"># ... 其余8个采集调用 ...</span>
+
+    <span class="cm"># 5. 保存CSV</span>
+    save_csv(<span class="st">"file_size_distribution.csv"</span>, ..., [<span class="st">"大小范围"</span>, <span class="st">"文件数"</span>])
+    <span class="cm"># ... 其余4个CSV ...</span>
+
+    <span class="cm"># 6. 生成报告</span>
+    report = generate_report(info_json, file_size_hist, ...)
+    <span class="kw">with</span> <span class="fn">open</span>(report_file, <span class="st">'w'</span>, encoding=<span class="st">'utf-8'</span>) <span class="kw">as</span> f:
+        f.write(report)</pre>
+</section>
+
+<!-- ======== SECTION 5 ======== -->
+<section id="s5">
+<h2>5. 底层原理深度讲解</h2>
+
+<h3>5.1 HDFS 小文件问题 —— 为什么这是个大问题</h3>
+
+<div class="card">
+  <p>HDFS 的设计哲学是 <strong>"存大文件、顺序读写"</strong>。每个文件在 NameNode 内存中至少占用约 <strong>150 字节</strong> 的元数据（INode + 块映射）。</p>
+
+  <p>假设你有 <strong>1000万个1KB 的小文件</strong>（总数据量只有约10GB），但它们在 NameNode 内存中占用了：</p>
+
+  <p style="font-size:16px;font-weight:600;color:var(--coral);text-align:center;margin:16px 0;">
+    10,000,000 个文件 × 150 字节/文件 = 1.5GB 的 NameNode 堆内存
+  </p>
+
+  <p>而你的实际数据只有 10GB！这就是小文件问题的本质：<strong>元数据开销远大于数据本身</strong>。当 NameNode 堆内存耗尽，整个集群就不可用了。</p>
+</div>
+
+<p>从报告数据可以看到这个集群的情况：</p>
+
+<table>
+  <thead><tr><th>文件大小</th><th>数量</th><th>存储占比估算</th><th>元数据开销</th></tr></thead>
+  <tbody>
+    <tr><td>0 B (空文件)</td><td style="text-align:right;color:var(--coral);font-weight:600;">1,165,813</td><td>0%</td><td>~175 MB (纯浪费)</td></tr>
+    <tr><td>1 KB</td><td style="text-align:right;">675,961</td><td>极小</td><td>~101 MB</td></tr>
+    <tr><td>16 MB</td><td style="text-align:right;">1,061,464</td><td>中等</td><td>~159 MB</td></tr>
+    <tr><td>64 MB</td><td style="text-align:right;">2,305,022</td><td>较大</td><td>~346 MB</td></tr>
+    <tr><td>128 MB+</td><td style="text-align:right;">843,243</td><td>主要</td><td>~126 MB</td></tr>
+  </tbody>
+</table>
+
+<div class="callout callout-warn">
+  <strong>诊断结论：</strong>这个集群有 <strong>1,165,813 个空文件</strong>（占文件总数的 11.8%），约 175MB 的 NameNode 内存被完全浪费。
+  这是最高优先级的优化项 —— 清理这些空文件不会丢失任何数据，但能立即释放 NameNode 内存压力。
+</div>
+
+<h3>5.2 NNA 的工作原理 —— 它如何做到"秒级"查询海量元数据</h3>
+
+<div class="card">
+  <p>NNA 的核心工作流程如下：</p>
+  <ol style="padding-left:20px;font-size:13px;color:var(--text-secondary);">
+    <li><strong>启动时加载 FSImage</strong> —— 将整个 HDFS 命名空间快照读入 JVM 堆内存。对于这个集群，就是 11,132,793 个 INode 条目。</li>
+    <li><strong>构建内存索引</strong> —— 对文件大小、用户、组、目录等维度建立倒排索引，支持 O(1) 或 O(log n) 的聚合查询。</li>
+    <li><strong>暴露 REST API</strong> —— 通过嵌入式 Jetty 服务器提供 HTTP 接口。</li>
+    <li><strong>查询解析</strong> —— 将 URL 参数（如 <code>type=fileSize&amp;histogramOutput=csv</code>）翻译为内存索引的查询操作。</li>
+    <li><strong>返回聚合结果</strong> —— 直接返回直方图的 bucket/count 或过滤后的 count，不做全表扫描。</li>
+  </ol>
+</div>
+
+<div class="callout callout-tip">
+  <strong>为什么比 hdfs fsck 快成千上万倍？</strong> <code>hdfs fsck /</code> 需要遍历整个命名空间树，
+  对近千万文件的集群可能需要数小时。NNA 因为是预加载+内存索引，同样的查询只需要 <strong>几秒到几分钟</strong>。
+</div>
+
+<h3>5.3 副本数分布的深层含义</h3>
+
+<p>从报告的第3节，我们看到这个集群的副本分布：</p>
+
+<table>
+  <thead><tr><th>副本配置</th><th>文件数</th><th>含义</th></tr></thead>
+  <tbody>
+    <tr><td>3副本</td><td style="text-align:right;">9,468,874</td><td>标准配置，占用 3× 存储空间</td></tr>
+    <tr><td>RS-6-3-1024k</td><td style="text-align:right;">388,434</td><td>纠删码 (Erasure Coding)，存储开销仅 1.5×</td></tr>
+    <tr><td>2副本</td><td style="text-align:right;">28</td><td>轻微降级，风险可控</td></tr>
+    <tr><td>4副本</td><td style="text-align:right;">294</td><td>浪费 33% 的额外存储（相比3副本）</td></tr>
+    <tr><td>10副本 / 16副本</td><td style="text-align:right;">19</td><td>极端异常，可能是测试残留</td></tr>
+  </tbody>
+</table>
+
+<div class="callout callout-tip">
+  <strong>纠删码 RS-6-3-1024k 科普：</strong> 这是 HDFS 3.x 引入的纠删码策略。<strong>6+3</strong> 表示将数据分为 6 个数据块 + 3 个校验块，总共 9 个块，
+  可以容忍任意 3 个块丢失。存储开销 = 9/6 = <strong>1.5×</strong>，远低于 3 副本的 <strong>3×</strong>。
+  对于冷数据来说，从 3 副本迁移到 RS-6-3-1024k 可以直接<strong>节省 50% 的存储空间</strong>。
+</div>
+
+<h3>5.4 diskSpaceConsumed 的物理含义</h3>
+
+<p>当你看到 <code>/DC: 553.64 TB</code> 时，这个数字的含义是：</p>
+
+<pre>diskSpaceConsumed = Σ (fileSize × replicaCount) 对于该目录下的所有文件
+
+例如：
+  一个 128MB 的文件，3 副本 → diskspaceConsumed = 128MB × 3 = 384MB
+  一个 128MB 的文件，RS-6-3-1024k → diskspaceConsumed = 128MB × 1.5 = 192MB</pre>
+
+<p>所以 <code>diskspaceConsumed</code> 反映的是 <strong>真实物理存储成本</strong>，不是逻辑文件大小。这也是运维最关心的指标 —— 因为磁盘是要花钱买的。</p>
+
+<h3>5.5 accessTime 的陷阱</h3>
+
+<div class="callout callout-warn">
+  <strong>注意：</strong> HDFS 的 <code>accessTime</code> 字段<strong>不一定可靠</strong>。在 HDFS 2.x 中，默认情况下读取文件不会更新 accessTime（出于性能考虑，避免每次读取都写一次 NameNode 的 edit log）。
+  只有在 <code>dfs.namenode.accesstime.precision</code> 配置为非零值时才会记录。因此，"2,869,257 个超过1年未访问的文件" 这个数字可能是 <strong>高估</strong>，
+  实际被访问过的文件可能更多。这是一个需要结合业务上下文判断的指标。
+</div>
+</section>
+
+<!-- ======== SECTION 6 ======== -->
+<section id="s6">
+<h2>6. 从零复刻指南 —— 把技术转化为你自己的知识</h2>
+
+<h3>6.1 核心思维模型</h3>
+
+<div class="card">
+  <p>这个项目的本质可以抽象为以下通用模式：</p>
+  <p style="font-size:14px;font-weight:600;color:var(--purple);text-align:center;margin:12px 0;">
+    数据源 REST API → HTTP 客户端 → 数据解析/清洗 → 聚合分析 → 多格式输出 → 智能诊断
+  </p>
+  <p>掌握了这个模式，你就能将它应用到<strong>任何</strong>类似场景：</p>
+  <ul style="padding-left:20px;font-size:13px;color:var(--text-secondary);">
+    <li>Kubernetes 集群资源分析器（调 k8s API）</li>
+    <li>数据库慢查询分析器（调 MySQL performance_schema）</li>
+    <li>CDN 日志分析器（调 CDN 厂商 API）</li>
+    <li>云资源成本分析器（调 AWS/Azure/腾讯云 API）</li>
+  </ul>
+</div>
+
+<h3>6.2 逐步骤复刻清单</h3>
+
+<table>
+  <thead><tr><th>步骤</th><th>要做的事</th><th>涉及的关键知识点</th></tr></thead>
+  <tbody>
+    <tr><td><strong>1</strong></td><td>搭建 Python 环境，安装 <code>pip install requests</code></td><td>Python 虚拟环境、pip 包管理</td></tr>
+    <tr><td><strong>2</strong></td><td>创建 <code>api_get()</code> 通用 HTTP 客户端</td><td>requests 库、timeout 设置、错误处理、返回 None 的优雅降级模式</td></tr>
+    <tr><td><strong>3</strong></td><td>实现 <code>parse_histogram_csv()</code> 解析器</td><td>字符串 split、列表推导 vs 循环、异常捕获 pass</td></tr>
+    <tr><td><strong>4</strong></td><td>逐个编写 10 个数据采集函数</td><td>理解每个 NNA API 端点的参数语义（histogram vs filter）</td></tr>
+    <tr><td><strong>5</strong></td><td>实现 <code>format_size()</code> 工具函数</td><td>浮点数除法循环、单位换算的递进逻辑</td></tr>
+    <tr><td><strong>6</strong></td><td>实现 <code>save_csv()</code> 通用输出函数</td><td>csv.writer、newline='' 的作用（Windows兼容）、上下文管理器 with</td></tr>
+    <tr><td><strong>7</strong></td><td>编写 <code>generate_report()</code> 报告生成器</td><td>Markdown 表格语法、字符串拼接、sorted 排序 + 切片 Top-N</td></tr>
+    <tr><td><strong>8</strong></td><td>设计智能建议引擎的阈值规则</td><td>基于业务经验设置阈值、try/except 保护数字类型转换</td></tr>
+    <tr><td><strong>9</strong></td><td>编写 <code>main()</code> 编排入口</td><td>argparse、全局变量覆盖、makedirs</td></tr>
+    <tr><td><strong>10</strong></td><td>先连接一个真实的 NNA 或本地 HDFS 测试</td><td>HDFS 集群搭建、NNA 服务部署</td></tr>
+  </tbody>
+</table>
+
+<h3>6.3 可以扩展的方向</h3>
+
+<div class="card">
+  <div class="card-title">扩展1: 异步并发采集</div>
+  <p>当前是串行采集，10个API调用依次执行。如果你的 NNA 服务端支持并发查询，可以用 <code>asyncio + aiohttp</code> 改造：</p>
+  <pre><span class="kw">import</span> asyncio, aiohttp
+
+<span class="kw">async def</span> <span class="fn">fetch_all</span>():
+    <span class="kw">async with</span> aiohttp.ClientSession() <span class="kw">as</span> session:
+        tasks = [
+            fetch_histogram(session, <span class="st">"fileSize"</span>),
+            fetch_histogram(session, <span class="st">"fileReplica"</span>),
+            fetch_histogram(session, <span class="st">"user"</span>),
+            <span class="cm"># ... 其余7个</span>
+        ]
+        results = <span class="kw">await</span> asyncio.gather(*tasks)
+    <span class="kw">return</span> results</pre>
+</div>
+
+<div class="card">
+  <div class="card-title">扩展2: 历史趋势对比</div>
+  <p>每次运行保存时间戳命名的报告，然后做一个对比脚本，自动发现"哪些指标恶化了"：</p>
+  <pre><span class="cm"># 对比两次运行的结果，告警恶化指标</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+df_old = pd.read_csv(<span class="st">"report_2026-08-01/file_size_distribution.csv"</span>)
+df_new = pd.read_csv(<span class="st">"report_2026-08-12/file_size_distribution.csv"</span>)
+merged = df_old.merge(df_new, on=<span class="st">"大小范围"</span>, suffixes=(<span class="st">"_old"</span>, <span class="st">"_new"</span>))
+merged[<span class="st">"增长"</span>] = merged[<span class="st">"文件数_new"</span>] - merged[<span class="st">"文件数_old"</span>]</pre>
+</div>
+
+<div class="card">
+  <div class="card-title">扩展3: 定时报告 + 告警推送</div>
+  <p>配合 cron 定时任务 + 企业微信/钉钉 Webhook，实现自动化巡检：</p>
+  <pre><span class="cm"># crontab: 每周一上午9点执行</span>
+<span class="num">0</span> <span class="num">9</span> * * <span class="num">1</span> python3 nna_analyzer.py && python3 alert.py
+
+<span class="cm"># alert.py: 读取报告，如果空文件超过阈值就发企业微信通知</span>
+<span class="kw">if</span> zero_count > <span class="num">1000000</span>:
+    send_wechat_webhook(<span class="id">f</span><span class="st">"集群告警：空文件数已达 {zero_count}"</span>)</pre>
+</div>
+
+<div class="card">
+  <div class="card-title">扩展4: HTML 可视化仪表盘</div>
+  <p>把 Markdown 报告升级为带 Chart.js 图表的 HTML 页面，做成集群运维仪表盘。文件大小分布用饼图、目录空间用横向柱状图、历史趋势用折线图。</p>
+</div>
+
+<h3>6.4 关键学习要点总结</h3>
+
+<div class="callout callout-tip">
+  <strong>学完这个项目，你应该带走的 7 项核心能力：</strong>
+  <ol style="padding-left:20px;margin-top:8px;">
+    <li><strong>REST API 集成模式</strong> —— 封装通用请求函数 + 各端点专用采集函数</li>
+    <li><strong>优雅降级设计</strong> —— 返回 None 而不是抛异常，保证部分数据可用</li>
+    <li><strong>数据管道设计</strong> —— 采集 → 解析 → 存储(CSV) → 报告(MD)，分层清晰</li>
+    <li><strong>阈值告警引擎</strong> —— 自动诊断规则，将原始数据转化为可执行建议</li>
+    <li><strong>HDFS 运维知识</strong> —— 小文件问题、副本策略、纠删码、陈旧数据管理</li>
+    <li><strong>Python 工程技巧</strong> —— argparse、csv 标准库、f-string、global 变量覆盖</li>
+    <li><strong>CLI 工具设计</strong> —— 清晰的进度提示([1/10]...)、分段输出、友好的错误消息</li>
+  </ol>
+</div>
+
+<h3>6.5 自我检验题</h3>
+
+<p>学完后，试着回答以下问题来检验你是否真正吃透了：</p>
+
+<ol style="padding-left:20px;font-size:13px;color:var(--text-secondary);line-height:2;">
+  <li>为什么不把 10 个 API 调用改成并发执行？（提示：考虑 NNA 服务端架构）</li>
+  <li><code>parentDirDepth=0</code> 会返回什么？为什么代码中使用的是 <code>parentDirDepth=1</code>？</li>
+  <li>为什么 <code>save_csv</code> 需要 <code>newline=''</code> 参数？去掉会有什么后果？</li>
+  <li>如果要把"智能建议"的阈值做成可配置的，你会怎么改？</li>
+  <li>如何把这个脚本改造成一个 Web 服务，让运维团队通过浏览器查看报告？</li>
+  <li><code>diskspaceConsumed</code> 和 <code>fileSize</code> 的区别是什么？什么时候用哪个？</li>
+</ol>
+</section>
+
+</main>
+</body>
+</html>
